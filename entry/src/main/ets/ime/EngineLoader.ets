@@ -76,7 +76,7 @@ export class EngineLoader {
       this.loadBigram(context, engine);
       setTimeout(() => {
         if (generation === this.generation) {
-          this.attachLearning(context, lexicon, engine);
+          this.attachLearning(context, lexicon, engine, generation);
         }
       }, 0);
     }, 0);
@@ -98,12 +98,16 @@ export class EngineLoader {
     }
   }
 
-  private attachLearning(context: InputMethodExtensionContext, lexicon: Lexicon, engine: PinyinEngine): void {
+  private async attachLearning(context: InputMethodExtensionContext, lexicon: Lexicon, engine: PinyinEngine,
+    generation: number): Promise<void> {
+    const store = new UserLexiconStore(context.filesDir);
+    const saved = await store.read();
+    if (generation !== this.generation) {
+      return;
+    }
     const controller = ImeController.get();
     const userLexicon = new UserLexicon();
     userLexicon.attachBase(lexicon);
-    const store = new UserLexiconStore(context.filesDir);
-    const saved = store.read();
     if (saved !== undefined) {
       try {
         userLexicon.deserialize(saved);
@@ -125,7 +129,7 @@ export class EngineLoader {
   private loadTouchModel(context: InputMethodExtensionContext): void {
     const model = TouchModel.get();
     const store = new UserLexiconStore(context.filesDir, TOUCH_MODEL_FILE);
-    const saved = store.read();
+    const saved = store.readSync();
     if (saved !== undefined) {
       try {
         model.deserialize(saved);
