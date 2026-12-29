@@ -19,7 +19,19 @@ export class UserLexiconStore {
     this.tempPath = `${filesDir}/${fileName}.tmp`;
   }
 
-  read(): string | undefined {
+  async read(): Promise<string | undefined> {
+    try {
+      if (!await fs.access(this.path)) {
+        return undefined;
+      }
+      return await fs.readText(this.path);
+    } catch (error) {
+      Log.error(`${this.name} read failed, code=${(error as BusinessError).code}`);
+      return undefined;
+    }
+  }
+
+  readSync(): string | undefined {
     try {
       if (!fs.accessSync(this.path)) {
         return undefined;
